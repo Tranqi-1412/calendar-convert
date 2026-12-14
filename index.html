@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CalendarConvert — Text to calendar</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f7fb;--paper:#fff;--ink:#17263d;--muted:#52647b;--line:#cbd5e1;--accent:#165ac4;--error:#a02020}
+@media(prefers-color-scheme:dark){:root{--bg:#101722;--paper:#1a2535;--ink:#e7edf7;--muted:#b4c3d6;--line:#43536a;--accent:#81b4ff;--error:#ffb5b5}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}main{max-width:900px;margin:auto;padding:40px 20px}h1{font-size:clamp(2rem,6vw,3rem);line-height:1.15;margin:8px 0}h2{font-size:1.25rem;margin-top:0}p{margin:8px 0 16px}.muted{color:var(--muted)}.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:24px;margin:20px 0}textarea{width:100%;min-height:180px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:14px/1.6 ui-monospace,monospace;resize:vertical}button{font:inherit;font-weight:600;cursor:pointer;padding:9px 16px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink)}button.primary{background:#165ac4;color:white;border-color:#165ac4}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.event{border-top:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere}.error{color:var(--error)}a{color:var(--accent)}code{overflow-wrap:anywhere}footer{font-size:.9rem}
+</style></head>
+<body><main>
+<header><p class="muted">OPEN SOURCE · v0.1</p><h1>CalendarConvert</h1><p class="muted">Turn a list of events into one calendar file. No account or upload required.</p></header>
+<section class="panel"><h2>1. Enter your events</h2>
+<p id="format">One event per line: <code>YYYY-MM-DD | HH:MM-HH:MM | Title | Optional location</code>. Use <code>all-day</code> instead of a time range for all-day events.</p>
+<label for="source">Event list</label>
+<textarea id="source" aria-describedby="format" spellcheck="false" placeholder="2027-01-05 | 09:00-10:30 | Maths revision | Library"></textarea>
+<div class="actions"><button id="example">Load example</button><button id="clear">Clear</button></div>
+<p class="muted">Timed events use local (floating) time, not a fixed time zone. Review times after importing, especially when travelling. Overnight events are not supported yet.</p></section>
+<section class="panel"><h2>2. Preview and export</h2><p id="status" role="status">Enter an event to get started.</p><ul id="errors" class="error"></ul><div id="preview"></div><button id="download" class="primary" disabled>Download .ics</button><p class="muted">Open or import the downloaded file in Apple Calendar, Google Calendar or Outlook.</p></section>
+<footer>MIT licensed · <a href="https://github.com/Tranqi-1412/calendar-convert">Source code and feedback</a> · Your event text stays in your browser.</footer>
+</main><script type="module">
+import {parseEvents,makeCalendar} from "./calendar.mjs";
+const source=document.querySelector("#source"),status=document.querySelector("#status"),preview=document.querySelector("#preview"),errors=document.querySelector("#errors"),download=document.querySelector("#download");
+let current=[];
+function render(){
+ const result=parseEvents(source.value);current=result.events;
+ preview.replaceChildren();errors.replaceChildren();
+ status.textContent=current.length+" valid event(s)"+(result.errors.length?", "+result.errors.length+" error(s) — fix before exporting.":".");
+ for(const error of result.errors){const li=document.createElement("li");li.textContent=error;errors.append(li);}
+ for(const event of current){const div=document.createElement("div");div.className="event";const title=document.createElement("strong");title.textContent=event.title;const detail=document.createElement("div");detail.className="muted";detail.textContent=event.date+" · "+event.time+(event.location?" · "+event.location:"");div.append(title,detail);preview.append(div);}
+ download.disabled=!current.length||!!result.errors.length;
+}
+source.addEventListener("input",render);
+document.querySelector("#example").addEventListener("click",()=>{source.value="2027-01-05 | 09:00-10:30 | Maths revision | Library\n2027-01-06 | all-day | Project deadline";render();});
+document.querySelector("#clear").addEventListener("click",()=>{source.value="";render();source.focus();});
+download.addEventListener("click",()=>{if(download.disabled)return;const url=URL.createObjectURL(new Blob([makeCalendar(current)],{type:"text/calendar;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="calendar-convert.ics";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+render();
+</script></body></html>
